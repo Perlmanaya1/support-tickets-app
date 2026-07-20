@@ -37,6 +37,22 @@ public static class TicketEndpoints
             return Results.Created($"/tickets/{ticket.Id}", ticket);
         });
 
+        group.MapPut("/{id:guid}", async (Guid id, UpdateTicketDto dto, ITicketService ticketService) =>
+        {
+            if (!dto.TryValidate(out var errors))
+            {
+                return Results.ValidationProblem(errors);
+            }
+
+            var result = await ticketService.UpdateAsync(id, dto);
+            if (result is null)
+            {
+                return Results.Problem(statusCode: StatusCodes.Status404NotFound, title: "Ticket not found.");
+            }
+
+            return Results.Ok(result.Ticket);
+        });
+
         return app;
     }
 }

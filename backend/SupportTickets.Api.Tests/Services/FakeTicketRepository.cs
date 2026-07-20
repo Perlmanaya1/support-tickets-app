@@ -21,4 +21,16 @@ public class FakeTicketRepository : ITicketRepository
         _tickets.Add(ticket);
         return Task.FromResult(ticket);
     }
+
+    public Task<Ticket> UpdateAsync(Ticket ticket)
+    {
+        var index = _tickets.FindIndex(t => t.Id == ticket.Id);
+        if (index < 0)
+        {
+            throw new InvalidOperationException($"Ticket {ticket.Id} not found.");
+        }
+
+        _tickets[index] = ticket;
+        return Task.FromResult(ticket);
+    }
 }

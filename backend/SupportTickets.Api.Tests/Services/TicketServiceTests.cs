@@ -1,3 +1,4 @@
+using SupportTickets.Api.Dtos;
 using SupportTickets.Api.Entities;
 using SupportTickets.Api.Services;
 
@@ -131,5 +132,110 @@ public class TicketServiceTests
         var result = await service.GetByIdAsync(Guid.NewGuid());
 
         Assert.Null(result);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_StatusChangedOnly_FlagsStatusChangedButNotResolutionChanged()
+    {
+        var ticket = MakeTicket(status: TicketStatus.New);
+        ticket.Resolution = "Original resolution.";
+        var service = new TicketService(new FakeTicketRepository(new[] { ticket }));
+
+        var result = await service.UpdateAsync(ticket.Id, new UpdateTicketDto
+        {
+            Status = TicketStatus.InProgress,
+            Resolution = ticket.Resolution,
+        });
+
+        Assert.NotNull(result);
+        Assert.True(result!.StatusChanged);
+        Assert.False(result.ResolutionChanged);
+        Assert.Equal(TicketStatus.InProgress, result.Ticket.Status);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_ResolutionChangedOnly_FlagsResolutionChangedButNotStatusChanged()
+    {
+        var ticket = MakeTicket(status: TicketStatus.New);
+        ticket.Resolution = "Original resolution.";
+        var service = new TicketService(new FakeTicketRepository(new[] { ticket }));
+
+        var result = await service.UpdateAsync(ticket.Id, new UpdateTicketDto
+        {
+            Status = ticket.Status,
+            Resolution = "Updated resolution.",
+        });
+
+        Assert.NotNull(result);
+        Assert.False(result!.StatusChanged);
+        Assert.True(result.ResolutionChanged);
+        Assert.Equal("Updated resolution.", result.Ticket.Resolution);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_NothingChanged_FlagsNeitherFieldAsChanged()
+    {
+        var ticket = MakeTicket(status: TicketStatus.New);
+        ticket.Resolution = "Original resolution.";
+        var service = new TicketService(new FakeTicketRepository(new[] { ticket }));
+
+        var result = await service.UpdateAsync(ticket.Id, new UpdateTicketDto
+        {
+            Status = ticket.Status,
+            Resolution = ticket.Resolution,
+        });
+
+        Assert.NotNull(result);
+        Assert.False(result!.StatusChanged);
+        Assert.False(result.ResolutionChanged);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_BothFieldsChanged_FlagsBothAsChanged()
+    {
+        var ticket = MakeTicket(status: TicketStatus.New);
+        ticket.Resolution = "Original resolution.";
+        var service = new TicketService(new FakeTicketRepository(new[] { ticket }));
+
+        var result = await service.UpdateAsync(ticket.Id, new UpdateTicketDto
+        {
+            Status = TicketStatus.Closed,
+            Resolution = "Updated resolution.",
+        });
+
+        Assert.NotNull(result);
+        Assert.True(result!.StatusChanged);
+        Assert.True(result.ResolutionChanged);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_UnknownId_ReturnsNull()
+    {
+        var service = new TicketService(new FakeTicketRepository(Array.Empty<Ticket>()));
+
+        var result = await service.UpdateAsync(Guid.NewGuid(), new UpdateTicketDto
+        {
+            Status = TicketStatus.InProgress,
+            Resolution = string.Empty,
+        });
+
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_SetsNewUpdatedAtTimestamp()
+    {
+        var originalTimestamp = DateTime.UtcNow.AddDays(-1);
+        var ticket = MakeTicket(status: TicketStatus.New, createdAt: originalTimestamp);
+        var service = new TicketService(new FakeTicketRepository(new[] { ticket }));
+
+        var result = await service.UpdateAsync(ticket.Id, new UpdateTicketDto
+        {
+            Status = TicketStatus.Resolved,
+            Resolution = "Fixed it.",
+        });
+
+        Assert.NotNull(result);
+        Assert.True(result!.Ticket.UpdatedAt > originalTimestamp);
     }
 }

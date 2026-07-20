@@ -19,6 +19,11 @@ export interface CreateTicketRequest {
   description: string;
 }
 
+export interface UpdateTicketRequest {
+  status: string;
+  resolution: string;
+}
+
 export interface PagedResult<T> {
   items: T[];
   totalCount: number;
@@ -79,6 +84,15 @@ export const api = {
 
   async getTicket(id: string): Promise<Ticket> {
     const response = await fetch(`${API_BASE_URL}/tickets/${id}`);
+    return handleResponse<Ticket>(response);
+  },
+
+  async updateTicket(id: string, request: UpdateTicketRequest): Promise<Ticket> {
+    const response = await fetch(`${API_BASE_URL}/tickets/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(request),
+    });
     return handleResponse<Ticket>(response);
   },
 };

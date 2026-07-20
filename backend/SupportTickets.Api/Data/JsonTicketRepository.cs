@@ -62,6 +62,28 @@ public class JsonTicketRepository : ITicketRepository
         }
     }
 
+    public async Task<Ticket> UpdateAsync(Ticket ticket)
+    {
+        await _lock.WaitAsync();
+        try
+        {
+            var tickets = await ReadAllAsync();
+            var index = tickets.FindIndex(t => t.Id == ticket.Id);
+            if (index < 0)
+            {
+                throw new InvalidOperationException($"Ticket {ticket.Id} not found.");
+            }
+
+            tickets[index] = ticket;
+            await WriteAllAsync(tickets);
+            return ticket;
+        }
+        finally
+        {
+            _lock.Release();
+        }
+    }
+
     private async Task<List<Ticket>> ReadAllAsync()
     {
         if (!File.Exists(_datasetPath))

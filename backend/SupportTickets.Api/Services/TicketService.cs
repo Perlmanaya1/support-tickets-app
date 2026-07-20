@@ -38,6 +38,25 @@ public class TicketService : ITicketService
         return _repository.GetByIdAsync(id);
     }
 
+    public async Task<TicketUpdateResult?> UpdateAsync(Guid id, UpdateTicketDto dto)
+    {
+        var ticket = await _repository.GetByIdAsync(id);
+        if (ticket is null)
+        {
+            return null;
+        }
+
+        var statusChanged = !string.Equals(ticket.Status, dto.Status, StringComparison.Ordinal);
+        var resolutionChanged = !string.Equals(ticket.Resolution, dto.Resolution, StringComparison.Ordinal);
+
+        ticket.Status = dto.Status;
+        ticket.Resolution = dto.Resolution;
+        ticket.UpdatedAt = DateTime.UtcNow;
+
+        var updated = await _repository.UpdateAsync(ticket);
+        return new TicketUpdateResult(updated, statusChanged, resolutionChanged);
+    }
+
     public async Task<PagedResultDto<Ticket>> GetTicketsAsync(string? status, string? search, int page, int pageSize)
     {
         var tickets = await _repository.GetAllAsync();
