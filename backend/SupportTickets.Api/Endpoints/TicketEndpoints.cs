@@ -9,6 +9,12 @@ public static class TicketEndpoints
     {
         var group = app.MapGroup("/tickets");
 
+        group.MapGet("/", async (string? status, string? search, int? page, int? pageSize, ITicketService ticketService) =>
+        {
+            var result = await ticketService.GetTicketsAsync(status, search, page ?? 1, pageSize ?? 10);
+            return Results.Ok(result);
+        });
+
         group.MapPost("/", async (CreateTicketDto dto, ITicketService ticketService) =>
         {
             if (!dto.TryValidate(out var errors))

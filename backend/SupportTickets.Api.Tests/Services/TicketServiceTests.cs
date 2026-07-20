@@ -1,0 +1,113 @@
+using SupportTickets.Api.Entities;
+using SupportTickets.Api.Services;
+
+namespace SupportTickets.Api.Tests.Services;
+
+public class TicketServiceTests
+{
+    private static Ticket MakeTicket(
+        string name = "Jane Doe",
+        string description = "Something is broken and needs fixing.",
+        string status = TicketStatus.New,
+        DateTime? createdAt = null)
+    {
+        var timestamp = createdAt ?? DateTime.UtcNow;
+        return new Ticket
+        {
+            Id = Guid.NewGuid(),
+            Name = name,
+            Email = "jane@example.com",
+            Description = description,
+            Status = status,
+            CreatedAt = timestamp,
+            UpdatedAt = timestamp,
+        };
+    }
+
+    [Fact]
+    public async Task GetTicketsAsync_FiltersByStatus_ReturnsOnlyMatchingTickets()
+    {
+        var tickets = new[]
+        {
+            MakeTicket(status: TicketStatus.New),
+            MakeTicket(status: TicketStatus.InProgress),
+            MakeTicket(status: TicketStatus.Resolved),
+        };
+        var service = new TicketService(new FakeTicketRepository(tickets));
+
+        var result = await service.GetTicketsAsync(status: TicketStatus.InProgress, search: null, page: 1, pageSize: 10);
+
+        var item = Assert.Single(result.Items);
+        Assert.Equal(TicketStatus.InProgress, item.Status);
+        Assert.Equal(1, result.TotalCount);
+    }
+
+    [Fact]
+    public async Task GetTicketsAsync_TextSearch_MatchesNameOrDescriptionCaseInsensitively()
+    {
+        var tickets = new[]
+        {
+            MakeTicket(name: "Alice Cooper", description: "Fridge is leaking water."),
+            MakeTicket(name: "Bob Jones", description: "The WASHING MACHINE won't drain."),
+            MakeTicket(name: "Carol Smith", description: "Dishwasher is noisy."),
+        };
+        var service = new TicketService(new FakeTicketRepository(tickets));
+
+        var byName = await service.GetTicketsAsync(status: null, search: "alice", page: 1, pageSize: 10);
+        Assert.Single(byName.Items);
+        Assert.Equal("Alice Cooper", byName.Items[0].Name);
+
+        var byDescription = await service.GetTicketsAsync(status: null, search: "washing machine", page: 1, pageSize: 10);
+        Assert.Single(byDescription.Items);
+        Assert.Equal("Bob Jones", byDescription.Items[0].Name);
+    }
+
+    [Fact]
+    public async Task GetTicketsAsync_DefaultPageSize_ReturnsUpToTenItems()
+    {
+        var tickets = Enumerable.Range(0, 15).Select(i => MakeTicket(name: $"Customer {i}")).ToArray();
+        var service = new TicketService(new FakeTicketRepository(tickets));
+
+        var result = await service.GetTicketsAsync(status: null, search: null, page: 1, pageSize: 10);
+
+        Assert.Equal(10, result.Items.Count);
+        Assert.Equal(15, result.TotalCount);
+        Assert.Equal(10, result.PageSize);
+    }
+
+    [Fact]
+    public async Task GetTicketsAsync_LastPartialPage_ReturnsRemainingItems()
+    {
+        var tickets = Enumerable.Range(0, 15).Select(i => MakeTicket(name: $"Customer {i}")).ToArray();
+        var service = new TicketService(new FakeTicketRepository(tickets));
+
+        var result = await service.GetTicketsAsync(status: null, search: null, page: 2, pageSize: 10);
+
+        Assert.Equal(5, result.Items.Count);
+        Assert.Equal(15, result.TotalCount);
+        Assert.Equal(2, result.Page);
+    }
+
+    [Fact]
+    public async Task GetTicketsAsync_PageBeyondResults_ReturnsEmptyItems()
+    {
+        var tickets = Enumerable.Range(0, 5).Select(i => MakeTicket(name: $"Customer {i}")).ToArray();
+        var service = new TicketService(new FakeTicketRepository(tickets));
+
+        var result = await service.GetTicketsAsync(status: null, search: null, page: 99, pageSize: 10);
+
+        Assert.Empty(result.Items);
+        Assert.Equal(5, result.TotalCount);
+    }
+
+    [Fact]
+    public async Task GetTicketsAsync_EmptyDataset_ReturnsEmptyPageWithZeroTotalCount()
+    {
+        var service = new TicketService(new FakeTicketRepository(Array.Empty<Ticket>()));
+
+        var result = await service.GetTicketsAsync(status: null, search: null, page: 1, pageSize: 10);
+
+        Assert.Empty(result.Items);
+        Assert.Equal(0, result.TotalCount);
+    }
+}

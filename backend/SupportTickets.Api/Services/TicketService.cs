@@ -32,4 +32,40 @@ public class TicketService : ITicketService
 
         return _repository.AddAsync(ticket);
     }
+
+    public async Task<PagedResultDto<Ticket>> GetTicketsAsync(string? status, string? search, int page, int pageSize)
+    {
+        var tickets = await _repository.GetAllAsync();
+
+        IEnumerable<Ticket> filtered = tickets.OrderByDescending(t => t.CreatedAt);
+
+        if (!string.IsNullOrWhiteSpace(status))
+        {
+            filtered = filtered.Where(t => string.Equals(t.Status, status, StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            filtered = filtered.Where(t =>
+                t.Name.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                t.Description.Contains(search, StringComparison.OrdinalIgnoreCase));
+        }
+
+        var filteredList = filtered.ToList();
+        var effectivePage = page < 1 ? 1 : page;
+        var effectivePageSize = pageSize < 1 ? 10 : pageSize;
+
+        var items = filteredList
+            .Skip((effectivePage - 1) * effectivePageSize)
+            .Take(effectivePageSize)
+            .ToList();
+
+        return new PagedResultDto<Ticket>
+        {
+            Items = items,
+            TotalCount = filteredList.Count,
+            Page = effectivePage,
+            PageSize = effectivePageSize,
+        };
+    }
 }

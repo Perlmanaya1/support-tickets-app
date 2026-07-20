@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { NewTicketModal } from './components/NewTicketModal';
+import { TicketsTable } from './components/TicketsTable';
 import type { Ticket } from './api';
 
 function App() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [confirmation, setConfirmation] = useState<Ticket | null>(null);
+  const [refreshSignal, setRefreshSignal] = useState(0);
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8">
+    <div className="mx-auto max-w-5xl px-4 py-8">
       <header className="flex items-center justify-between">
         <h1 className="font-heading text-3xl font-bold text-slate-800">Support Tickets</h1>
         <button
@@ -25,12 +27,15 @@ function App() {
         </p>
       )}
 
+      <TicketsTable refreshSignal={refreshSignal} />
+
       {isModalOpen && (
         <NewTicketModal
           onClose={() => setIsModalOpen(false)}
           onCreated={(ticket) => {
             setConfirmation(ticket);
             setIsModalOpen(false);
+            setRefreshSignal((current) => current + 1);
           }}
         />
       )}
