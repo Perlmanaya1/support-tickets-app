@@ -33,6 +33,11 @@ public class TicketService : ITicketService
         return _repository.AddAsync(ticket);
     }
 
+    public Task<Ticket?> GetByIdAsync(Guid id)
+    {
+        return _repository.GetByIdAsync(id);
+    }
+
     public async Task<PagedResultDto<Ticket>> GetTicketsAsync(string? status, string? search, int page, int pageSize)
     {
         var tickets = await _repository.GetAllAsync();

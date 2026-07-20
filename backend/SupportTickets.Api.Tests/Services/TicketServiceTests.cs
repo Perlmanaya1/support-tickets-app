@@ -110,4 +110,26 @@ public class TicketServiceTests
         Assert.Empty(result.Items);
         Assert.Equal(0, result.TotalCount);
     }
+
+    [Fact]
+    public async Task GetByIdAsync_ExistingId_ReturnsTicket()
+    {
+        var ticket = MakeTicket();
+        var service = new TicketService(new FakeTicketRepository(new[] { ticket }));
+
+        var result = await service.GetByIdAsync(ticket.Id);
+
+        Assert.NotNull(result);
+        Assert.Equal(ticket.Id, result!.Id);
+    }
+
+    [Fact]
+    public async Task GetByIdAsync_UnknownId_ReturnsNull()
+    {
+        var service = new TicketService(new FakeTicketRepository(Array.Empty<Ticket>()));
+
+        var result = await service.GetByIdAsync(Guid.NewGuid());
+
+        Assert.Null(result);
+    }
 }

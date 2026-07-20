@@ -76,4 +76,9 @@ export const api = {
     const response = await fetch(`${API_BASE_URL}/tickets?${params.toString()}`);
     return handleResponse<PagedResult<Ticket>>(response);
   },
+
+  async getTicket(id: string): Promise<Ticket> {
+    const response = await fetch(`${API_BASE_URL}/tickets/${id}`);
+    return handleResponse<Ticket>(response);
+  },
 };

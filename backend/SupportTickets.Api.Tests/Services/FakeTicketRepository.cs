@@ -14,6 +14,8 @@ public class FakeTicketRepository : ITicketRepository
 
     public Task<IReadOnlyList<Ticket>> GetAllAsync() => Task.FromResult<IReadOnlyList<Ticket>>(_tickets);
 
+    public Task<Ticket?> GetByIdAsync(Guid id) => Task.FromResult(_tickets.FirstOrDefault(t => t.Id == id));
+
     public Task<Ticket> AddAsync(Ticket ticket)
     {
         _tickets.Add(ticket);

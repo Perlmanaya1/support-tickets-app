@@ -32,6 +32,20 @@ public class JsonTicketRepository : ITicketRepository
         }
     }
 
+    public async Task<Ticket?> GetByIdAsync(Guid id)
+    {
+        await _lock.WaitAsync();
+        try
+        {
+            var tickets = await ReadAllAsync();
+            return tickets.FirstOrDefault(t => t.Id == id);
+        }
+        finally
+        {
+            _lock.Release();
+        }
+    }
+
     public async Task<Ticket> AddAsync(Ticket ticket)
     {
         await _lock.WaitAsync();

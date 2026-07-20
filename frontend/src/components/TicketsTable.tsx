@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api, ApiError, type Ticket } from '../api';
 
 const STATUS_OPTIONS = ['New', 'In Progress', 'Resolved', 'Closed'];
@@ -104,8 +105,12 @@ export function TicketsTable({ refreshSignal }: TicketsTableProps) {
               </tr>
             )}
             {tickets.map((ticket) => (
-              <tr key={ticket.id}>
-                <td className="px-4 py-3 text-slate-800">{ticket.name}</td>
+              <tr key={ticket.id} className="hover:bg-slate-50">
+                <td className="px-4 py-3 text-slate-800">
+                  <Link to={`/tickets/${ticket.id}`} className="text-brand hover:text-brand-dark hover:underline">
+                    {ticket.name}
+                  </Link>
+                </td>
                 <td className="px-4 py-3 text-slate-800">{ticket.status}</td>
                 <td className="max-w-xs truncate px-4 py-3 text-slate-600" title={ticket.description}>
                   {ticket.description}
