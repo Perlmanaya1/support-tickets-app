@@ -1,23 +1,26 @@
 import { useState } from 'react';
 import { NewTicketModal } from './components/NewTicketModal';
 import type { Ticket } from './api';
-import './App.css';
 
 function App() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [confirmation, setConfirmation] = useState<Ticket | null>(null);
 
   return (
-    <div className="page">
-      <header className="page-header">
-        <h1>Support Tickets</h1>
-        <button type="button" className="primary" onClick={() => setIsModalOpen(true)}>
+    <div className="mx-auto max-w-3xl px-4 py-8">
+      <header className="flex items-center justify-between">
+        <h1 className="font-heading text-3xl font-bold text-slate-800">Support Tickets</h1>
+        <button
+          type="button"
+          className="rounded-lg bg-brand px-5 py-2.5 font-heading font-bold text-white transition hover:bg-brand-dark"
+          onClick={() => setIsModalOpen(true)}
+        >
           New Ticket
         </button>
       </header>
 
       {confirmation && (
-        <p className="confirmation-banner">
+        <p className="mt-4 rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-3 text-emerald-800">
           Ticket submitted! Your tracking ID is <strong>{confirmation.id}</strong>.
         </p>
       )}
