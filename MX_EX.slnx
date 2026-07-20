@@ -1,1 +1,4 @@
-<Solution />
+<Solution>
+  <Project Path="backend/SupportTickets.Api/SupportTickets.Api.csproj" />
+  <Project Path="backend/SupportTickets.Api.Tests/SupportTickets.Api.Tests.csproj" />
+</Solution>
