@@ -36,6 +36,38 @@ public class JsonTicketRepositoryTests : IDisposable
     }
 
     [Fact]
+    public async Task GetByIdAsync_UnknownId_ReturnsNull()
+    {
+        var repository = new JsonTicketRepository(_tempFilePath);
+
+        var result = await repository.GetByIdAsync(Guid.NewGuid());
+
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public async Task AddAsync_ThenGetByIdAsync_ReturnsTheTicket()
+    {
+        var repository = new JsonTicketRepository(_tempFilePath);
+        var ticket = new Ticket
+        {
+            Id = Guid.NewGuid(),
+            Name = "Jane Doe",
+            Email = "jane@example.com",
+            Description = "Something is broken and needs fixing.",
+            Status = TicketStatus.New,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow,
+        };
+        await repository.AddAsync(ticket);
+
+        var result = await repository.GetByIdAsync(ticket.Id);
+
+        Assert.NotNull(result);
+        Assert.Equal(ticket.Id, result!.Id);
+    }
+
+    [Fact]
     public async Task AddAsync_CalledConcurrently_PersistsEveryTicketWithoutCorruption()
     {
         var repository = new JsonTicketRepository(_tempFilePath);

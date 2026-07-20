@@ -15,6 +15,17 @@ public static class TicketEndpoints
             return Results.Ok(result);
         });
 
+        group.MapGet("/{id:guid}", async (Guid id, ITicketService ticketService) =>
+        {
+            var ticket = await ticketService.GetByIdAsync(id);
+            if (ticket is null)
+            {
+                return Results.Problem(statusCode: StatusCodes.Status404NotFound, title: "Ticket not found.");
+            }
+
+            return Results.Ok(ticket);
+        });
+
         group.MapPost("/", async (CreateTicketDto dto, ITicketService ticketService) =>
         {
             if (!dto.TryValidate(out var errors))
