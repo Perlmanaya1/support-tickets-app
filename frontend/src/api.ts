@@ -19,6 +19,20 @@ export interface CreateTicketRequest {
   description: string;
 }
 
+export interface PagedResult<T> {
+  items: T[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface TicketQuery {
+  status?: string;
+  search?: string;
+  page?: number;
+  pageSize?: number;
+}
+
 export interface ProblemDetails {
   title?: string;
   status?: number;
@@ -50,5 +64,16 @@ export const api = {
       body: JSON.stringify(request),
     });
     return handleResponse<Ticket>(response);
+  },
+
+  async getTickets(query: TicketQuery = {}): Promise<PagedResult<Ticket>> {
+    const params = new URLSearchParams();
+    if (query.status) params.set('status', query.status);
+    if (query.search) params.set('search', query.search);
+    params.set('page', String(query.page ?? 1));
+    params.set('pageSize', String(query.pageSize ?? 10));
+
+    const response = await fetch(`${API_BASE_URL}/tickets?${params.toString()}`);
+    return handleResponse<PagedResult<Ticket>>(response);
   },
 };
