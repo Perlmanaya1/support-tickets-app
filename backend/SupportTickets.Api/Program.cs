@@ -50,7 +50,15 @@ builder.Services.AddSingleton<ITicketRepository>(sp =>
     var datasetPath = Path.GetFullPath(Path.Combine(env.ContentRootPath, relativePath));
     return new JsonTicketRepository(datasetPath);
 });
-builder.Services.AddSingleton<IEmailService, ConsoleEmailService>();
+var emailProvider = builder.Configuration["Email:Provider"] ?? "Console";
+if (string.Equals(emailProvider, "Smtp", StringComparison.OrdinalIgnoreCase))
+{
+    builder.Services.AddSingleton<IEmailService, SmtpEmailService>();
+}
+else
+{
+    builder.Services.AddSingleton<IEmailService, ConsoleEmailService>();
+}
 builder.Services.AddHttpClient<IAiSummaryService, GeminiSummaryService>();
 builder.Services.AddScoped<ITicketService>(sp =>
 {
