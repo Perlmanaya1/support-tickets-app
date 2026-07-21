@@ -127,6 +127,39 @@ The system includes the following key screens:
 
 ---
 
+## 🔐 Configuration & Secrets
+
+The backend needs a few secrets before it will run end-to-end. None of these are committed to source control — set them locally with [.NET User Secrets](https://learn.microsoft.com/aspnet/core/security/app-secrets), scoped to `backend/SupportTickets.Api`.
+
+| Key | Used for | Required? |
+|-----|----------|-----------|
+| `Jwt:Key` | Signs/validates admin login JWTs | **Yes** — the API fails to start without it |
+| `Gemini:ApiKey` | Calls the Gemini API to generate a ticket summary on creation | No — if missing, ticket creation still succeeds with `summary: null` |
+| `Gmail:AppPassword` | Authenticates Gmail SMTP for real email delivery | No — only needed if `Email:Provider` is set to `Smtp`; otherwise emails are logged to the console |
+
+Set them from `backend/SupportTickets.Api`:
+
+```bash
+cd backend/SupportTickets.Api
+dotnet user-secrets set "Jwt:Key" "<a long random string, 32+ chars>"
+dotnet user-secrets set "Gemini:ApiKey" "<your Gemini API key>"
+dotnet user-secrets set "Gmail:AppPassword" "<a Gmail App Password, not your account password>"
+```
+
+Notes:
+- `Jwt:Key` must be present for the app to start at all — generate any sufficiently long random string (e.g. `openssl rand -base64 32`).
+- To actually send real email via Gmail SMTP, also set `"Email":{"Provider":"Smtp"}` and `Gmail:SenderEmail` (a plain address, not a secret) in `appsettings.json`, in addition to the `Gmail:AppPassword` user secret. Leaving `Email:Provider` unset (or `"Console"`) logs emails to the console instead — no secrets required.
+- Without a Gemini key, AI summaries are simply skipped; nothing else in the app is affected.
+
+Once secrets are set, run the backend and frontend as usual:
+
+```bash
+cd backend/SupportTickets.Api && dotnet run
+cd frontend && npm install && npm run dev
+```
+
+---
+
 ## 🚀 Submission
 
 Please submit your solution as a **GitHub repository link** containing both:

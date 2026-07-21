@@ -3,8 +3,8 @@
 @theme {
   --font-sans: "Quicksand", system-ui, sans-serif;
   --font-heading: "Baloo 2", system-ui, sans-serif;
-  --color-brand: #f28c6b;
-  --color-brand-dark: #ef7c56;
+  --color-brand: #2563eb;
+  --color-brand-dark: #1d4ed8;
 }
 
 body {
