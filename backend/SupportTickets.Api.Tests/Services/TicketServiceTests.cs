@@ -26,9 +26,16 @@ public class TicketServiceTests
         };
     }
 
-    private static TicketService MakeService(ITicketRepository repository, IEmailService? emailService = null)
+    private static TicketService MakeService(
+        ITicketRepository repository,
+        IEmailService? emailService = null,
+        IAiSummaryService? aiSummaryService = null)
     {
-        return new TicketService(repository, emailService ?? new FakeEmailService(), "http://localhost:5173");
+        return new TicketService(
+            repository,
+            emailService ?? new FakeEmailService(),
+            aiSummaryService ?? new FakeAiSummaryService(),
+            "http://localhost:5173");
     }
 
     [Fact]
@@ -249,7 +256,7 @@ public class TicketServiceTests
     public async Task CreateAsync_LogsConfirmationEmailWithTrackingLink()
     {
         var emailService = new FakeEmailService();
-        var service = new TicketService(new FakeTicketRepository(Array.Empty<Ticket>()), emailService, "http://localhost:5173");
+        var service = new TicketService(new FakeTicketRepository(Array.Empty<Ticket>()), emailService, new FakeAiSummaryService(), "http://localhost:5173");
 
         var created = await service.CreateAsync(new CreateTicketDto
         {
@@ -264,12 +271,46 @@ public class TicketServiceTests
     }
 
     [Fact]
+    public async Task CreateAsync_AiSummarySucceeds_PopulatesSummaryField()
+    {
+        var aiSummaryService = new FakeAiSummaryService("Customer reports a broken widget.");
+        var service = MakeService(new FakeTicketRepository(Array.Empty<Ticket>()), aiSummaryService: aiSummaryService);
+
+        var created = await service.CreateAsync(new CreateTicketDto
+        {
+            Name = "Jane Doe",
+            Email = "jane@example.com",
+            Description = "Something is broken and needs fixing.",
+        });
+
+        Assert.Equal("Customer reports a broken widget.", created.Summary);
+        Assert.Single(aiSummaryService.Calls);
+    }
+
+    [Fact]
+    public async Task CreateAsync_AiSummaryFails_TicketStillCreatedWithNullSummary()
+    {
+        var aiSummaryService = new FakeAiSummaryService(summary: null);
+        var service = MakeService(new FakeTicketRepository(Array.Empty<Ticket>()), aiSummaryService: aiSummaryService);
+
+        var created = await service.CreateAsync(new CreateTicketDto
+        {
+            Name = "Jane Doe",
+            Email = "jane@example.com",
+            Description = "Something is broken and needs fixing.",
+        });
+
+        Assert.NotEqual(Guid.Empty, created.Id);
+        Assert.Null(created.Summary);
+    }
+
+    [Fact]
     public async Task UpdateAsync_StatusChangedOnly_LogsStatusEmailButNotResolutionEmail()
     {
         var emailService = new FakeEmailService();
         var ticket = MakeTicket(status: TicketStatus.New);
         ticket.Resolution = "Original resolution.";
-        var service = new TicketService(new FakeTicketRepository(new[] { ticket }), emailService, "http://localhost:5173");
+        var service = new TicketService(new FakeTicketRepository(new[] { ticket }), emailService, new FakeAiSummaryService(), "http://localhost:5173");
 
         await service.UpdateAsync(ticket.Id, new UpdateTicketDto
         {
@@ -287,7 +328,7 @@ public class TicketServiceTests
         var emailService = new FakeEmailService();
         var ticket = MakeTicket(status: TicketStatus.New);
         ticket.Resolution = "Original resolution.";
-        var service = new TicketService(new FakeTicketRepository(new[] { ticket }), emailService, "http://localhost:5173");
+        var service = new TicketService(new FakeTicketRepository(new[] { ticket }), emailService, new FakeAiSummaryService(), "http://localhost:5173");
 
         await service.UpdateAsync(ticket.Id, new UpdateTicketDto
         {
@@ -305,7 +346,7 @@ public class TicketServiceTests
         var emailService = new FakeEmailService();
         var ticket = MakeTicket(status: TicketStatus.New);
         ticket.Resolution = "Original resolution.";
-        var service = new TicketService(new FakeTicketRepository(new[] { ticket }), emailService, "http://localhost:5173");
+        var service = new TicketService(new FakeTicketRepository(new[] { ticket }), emailService, new FakeAiSummaryService(), "http://localhost:5173");
 
         await service.UpdateAsync(ticket.Id, new UpdateTicketDto
         {
@@ -323,7 +364,7 @@ public class TicketServiceTests
         var emailService = new FakeEmailService();
         var ticket = MakeTicket(status: TicketStatus.New);
         ticket.Resolution = "Original resolution.";
-        var service = new TicketService(new FakeTicketRepository(new[] { ticket }), emailService, "http://localhost:5173");
+        var service = new TicketService(new FakeTicketRepository(new[] { ticket }), emailService, new FakeAiSummaryService(), "http://localhost:5173");
 
         await service.UpdateAsync(ticket.Id, new UpdateTicketDto
         {

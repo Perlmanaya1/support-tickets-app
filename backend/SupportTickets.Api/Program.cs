@@ -51,12 +51,14 @@ builder.Services.AddSingleton<ITicketRepository>(sp =>
     return new JsonTicketRepository(datasetPath);
 });
 builder.Services.AddSingleton<IEmailService, ConsoleEmailService>();
+builder.Services.AddHttpClient<IAiSummaryService, GeminiSummaryService>();
 builder.Services.AddScoped<ITicketService>(sp =>
 {
     var frontendBaseUrl = builder.Configuration["Frontend:BaseUrl"] ?? "http://localhost:5173";
     return new TicketService(
         sp.GetRequiredService<ITicketRepository>(),
         sp.GetRequiredService<IEmailService>(),
+        sp.GetRequiredService<IAiSummaryService>(),
         frontendBaseUrl);
 });
 
