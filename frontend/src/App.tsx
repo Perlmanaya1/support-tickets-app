@@ -1,9 +1,35 @@
 import { useState } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { Link, Route, Routes } from 'react-router-dom';
 import { NewTicketModal } from './components/NewTicketModal';
 import { TicketDetail } from './components/TicketDetail';
 import { TicketsTable } from './components/TicketsTable';
+import { LoginPage } from './components/LoginPage';
+import { RegisterPage } from './components/RegisterPage';
+import { useAuth } from './AuthContext';
 import type { Ticket } from './api';
+
+function AuthNav() {
+  const { username, isAuthenticated, logout } = useAuth();
+
+  return (
+    <div className="mx-auto flex max-w-5xl justify-end px-4 pt-4 text-sm">
+      {isAuthenticated ? (
+        <div className="flex items-center gap-3 text-slate-600">
+          <span>
+            Signed in as <strong>{username}</strong>
+          </span>
+          <button type="button" onClick={logout} className="font-medium text-brand hover:text-brand-dark">
+            Log out
+          </button>
+        </div>
+      ) : (
+        <Link to="/login" className="font-medium text-brand hover:text-brand-dark">
+          Log in
+        </Link>
+      )}
+    </div>
+  );
+}
 
 function TicketsPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -47,10 +73,15 @@ function TicketsPage() {
 
 function App() {
   return (
-    <Routes>
-      <Route path="/" element={<TicketsPage />} />
-      <Route path="/tickets/:id" element={<TicketDetail />} />
-    </Routes>
+    <>
+      <AuthNav />
+      <Routes>
+        <Route path="/" element={<TicketsPage />} />
+        <Route path="/tickets/:id" element={<TicketDetail />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+      </Routes>
+    </>
   );
 }
 
