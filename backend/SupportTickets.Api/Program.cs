@@ -1,3 +1,6 @@
+using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
 using SupportTickets.Api.Data;
 using SupportTickets.Api.Endpoints;
 using SupportTickets.Api.Services;
@@ -7,6 +10,27 @@ const string FrontendCorsPolicy = "Frontend";
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddProblemDetails();
+
+var jwtKey = builder.Configuration["Jwt:Key"] ?? throw new InvalidOperationException("Jwt:Key is not configured.");
+var jwtIssuer = builder.Configuration["Jwt:Issuer"];
+var jwtAudience = builder.Configuration["Jwt:Audience"];
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwtIssuer,
+            ValidateAudience = true,
+            ValidAudience = jwtAudience,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
+            ValidateLifetime = true,
+        };
+    });
+builder.Services.AddAuthorization();
 
 builder.Services.AddCors(options =>
 {
@@ -28,6 +52,15 @@ builder.Services.AddSingleton<ITicketRepository>(sp =>
 });
 builder.Services.AddScoped<ITicketService, TicketService>();
 
+builder.Services.AddSingleton<IUserRepository>(sp =>
+{
+    var env = sp.GetRequiredService<IHostEnvironment>();
+    var relativePath = builder.Configuration["Storage:UsersPath"] ?? "../../users.json";
+    var usersPath = Path.GetFullPath(Path.Combine(env.ContentRootPath, relativePath));
+    return new JsonUserRepository(usersPath);
+});
+builder.Services.AddScoped<IAuthService, AuthService>();
+
 var app = builder.Build();
 
 app.UseExceptionHandler(exceptionHandlerApp => exceptionHandlerApp.Run(async context =>
@@ -40,6 +73,10 @@ app.UseExceptionHandler(exceptionHandlerApp => exceptionHandlerApp.Run(async con
 
 app.UseCors(FrontendCorsPolicy);
 
+app.UseAuthentication();
+app.UseAuthorization();
+
 app.MapTicketEndpoints();
+app.MapAuthEndpoints();
 
 app.Run();
