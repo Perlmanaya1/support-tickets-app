@@ -7,13 +7,17 @@ namespace SupportTickets.Api.Services;
 public class TicketService : ITicketService
 {
     private readonly ITicketRepository _repository;
+    private readonly IEmailService _emailService;
+    private readonly string _frontendBaseUrl;
 
-    public TicketService(ITicketRepository repository)
+    public TicketService(ITicketRepository repository, IEmailService emailService, string frontendBaseUrl)
     {
         _repository = repository;
+        _emailService = emailService;
+        _frontendBaseUrl = frontendBaseUrl;
     }
 
-    public Task<Ticket> CreateAsync(CreateTicketDto dto)
+    public async Task<Ticket> CreateAsync(CreateTicketDto dto)
     {
         var now = DateTime.UtcNow;
         var ticket = new Ticket
@@ -30,7 +34,10 @@ public class TicketService : ITicketService
             UpdatedAt = now,
         };
 
-        return _repository.AddAsync(ticket);
+        var created = await _repository.AddAsync(ticket);
+        var trackingLink = $"{_frontendBaseUrl}/tickets/{created.Id}";
+        await _emailService.SendTicketCreatedEmailAsync(created, trackingLink);
+        return created;
     }
 
     public Task<Ticket?> GetByIdAsync(Guid id)
@@ -54,6 +61,17 @@ public class TicketService : ITicketService
         ticket.UpdatedAt = DateTime.UtcNow;
 
         var updated = await _repository.UpdateAsync(ticket);
+
+        if (statusChanged)
+        {
+            await _emailService.SendStatusChangedEmailAsync(updated);
+        }
+
+        if (resolutionChanged)
+        {
+            await _emailService.SendResolutionChangedEmailAsync(updated);
+        }
+
         return new TicketUpdateResult(updated, statusChanged, resolutionChanged);
     }
 
