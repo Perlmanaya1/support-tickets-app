@@ -51,7 +51,7 @@ public static class TicketEndpoints
             }
 
             return Results.Ok(result.Ticket);
-        });
+        }).RequireAuthorization();
 
         return app;
     }
