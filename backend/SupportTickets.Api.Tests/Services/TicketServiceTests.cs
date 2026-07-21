@@ -1,3 +1,4 @@
+using SupportTickets.Api.Data;
 using SupportTickets.Api.Dtos;
 using SupportTickets.Api.Entities;
 using SupportTickets.Api.Services;
@@ -25,6 +26,11 @@ public class TicketServiceTests
         };
     }
 
+    private static TicketService MakeService(ITicketRepository repository, IEmailService? emailService = null)
+    {
+        return new TicketService(repository, emailService ?? new FakeEmailService(), "http://localhost:5173");
+    }
+
     [Fact]
     public async Task GetTicketsAsync_FiltersByStatus_ReturnsOnlyMatchingTickets()
     {
@@ -34,7 +40,7 @@ public class TicketServiceTests
             MakeTicket(status: TicketStatus.InProgress),
             MakeTicket(status: TicketStatus.Resolved),
         };
-        var service = new TicketService(new FakeTicketRepository(tickets));
+        var service = MakeService(new FakeTicketRepository(tickets));
 
         var result = await service.GetTicketsAsync(status: TicketStatus.InProgress, search: null, page: 1, pageSize: 10);
 
@@ -52,7 +58,7 @@ public class TicketServiceTests
             MakeTicket(name: "Bob Jones", description: "The WASHING MACHINE won't drain."),
             MakeTicket(name: "Carol Smith", description: "Dishwasher is noisy."),
         };
-        var service = new TicketService(new FakeTicketRepository(tickets));
+        var service = MakeService(new FakeTicketRepository(tickets));
 
         var byName = await service.GetTicketsAsync(status: null, search: "alice", page: 1, pageSize: 10);
         Assert.Single(byName.Items);
@@ -67,7 +73,7 @@ public class TicketServiceTests
     public async Task GetTicketsAsync_DefaultPageSize_ReturnsUpToTenItems()
     {
         var tickets = Enumerable.Range(0, 15).Select(i => MakeTicket(name: $"Customer {i}")).ToArray();
-        var service = new TicketService(new FakeTicketRepository(tickets));
+        var service = MakeService(new FakeTicketRepository(tickets));
 
         var result = await service.GetTicketsAsync(status: null, search: null, page: 1, pageSize: 10);
 
@@ -80,7 +86,7 @@ public class TicketServiceTests
     public async Task GetTicketsAsync_LastPartialPage_ReturnsRemainingItems()
     {
         var tickets = Enumerable.Range(0, 15).Select(i => MakeTicket(name: $"Customer {i}")).ToArray();
-        var service = new TicketService(new FakeTicketRepository(tickets));
+        var service = MakeService(new FakeTicketRepository(tickets));
 
         var result = await service.GetTicketsAsync(status: null, search: null, page: 2, pageSize: 10);
 
@@ -93,7 +99,7 @@ public class TicketServiceTests
     public async Task GetTicketsAsync_PageBeyondResults_ReturnsEmptyItems()
     {
         var tickets = Enumerable.Range(0, 5).Select(i => MakeTicket(name: $"Customer {i}")).ToArray();
-        var service = new TicketService(new FakeTicketRepository(tickets));
+        var service = MakeService(new FakeTicketRepository(tickets));
 
         var result = await service.GetTicketsAsync(status: null, search: null, page: 99, pageSize: 10);
 
@@ -104,7 +110,7 @@ public class TicketServiceTests
     [Fact]
     public async Task GetTicketsAsync_EmptyDataset_ReturnsEmptyPageWithZeroTotalCount()
     {
-        var service = new TicketService(new FakeTicketRepository(Array.Empty<Ticket>()));
+        var service = MakeService(new FakeTicketRepository(Array.Empty<Ticket>()));
 
         var result = await service.GetTicketsAsync(status: null, search: null, page: 1, pageSize: 10);
 
@@ -116,7 +122,7 @@ public class TicketServiceTests
     public async Task GetByIdAsync_ExistingId_ReturnsTicket()
     {
         var ticket = MakeTicket();
-        var service = new TicketService(new FakeTicketRepository(new[] { ticket }));
+        var service = MakeService(new FakeTicketRepository(new[] { ticket }));
 
         var result = await service.GetByIdAsync(ticket.Id);
 
@@ -127,7 +133,7 @@ public class TicketServiceTests
     [Fact]
     public async Task GetByIdAsync_UnknownId_ReturnsNull()
     {
-        var service = new TicketService(new FakeTicketRepository(Array.Empty<Ticket>()));
+        var service = MakeService(new FakeTicketRepository(Array.Empty<Ticket>()));
 
         var result = await service.GetByIdAsync(Guid.NewGuid());
 
@@ -139,7 +145,7 @@ public class TicketServiceTests
     {
         var ticket = MakeTicket(status: TicketStatus.New);
         ticket.Resolution = "Original resolution.";
-        var service = new TicketService(new FakeTicketRepository(new[] { ticket }));
+        var service = MakeService(new FakeTicketRepository(new[] { ticket }));
 
         var result = await service.UpdateAsync(ticket.Id, new UpdateTicketDto
         {
@@ -158,7 +164,7 @@ public class TicketServiceTests
     {
         var ticket = MakeTicket(status: TicketStatus.New);
         ticket.Resolution = "Original resolution.";
-        var service = new TicketService(new FakeTicketRepository(new[] { ticket }));
+        var service = MakeService(new FakeTicketRepository(new[] { ticket }));
 
         var result = await service.UpdateAsync(ticket.Id, new UpdateTicketDto
         {
@@ -177,7 +183,7 @@ public class TicketServiceTests
     {
         var ticket = MakeTicket(status: TicketStatus.New);
         ticket.Resolution = "Original resolution.";
-        var service = new TicketService(new FakeTicketRepository(new[] { ticket }));
+        var service = MakeService(new FakeTicketRepository(new[] { ticket }));
 
         var result = await service.UpdateAsync(ticket.Id, new UpdateTicketDto
         {
@@ -195,7 +201,7 @@ public class TicketServiceTests
     {
         var ticket = MakeTicket(status: TicketStatus.New);
         ticket.Resolution = "Original resolution.";
-        var service = new TicketService(new FakeTicketRepository(new[] { ticket }));
+        var service = MakeService(new FakeTicketRepository(new[] { ticket }));
 
         var result = await service.UpdateAsync(ticket.Id, new UpdateTicketDto
         {
@@ -211,7 +217,7 @@ public class TicketServiceTests
     [Fact]
     public async Task UpdateAsync_UnknownId_ReturnsNull()
     {
-        var service = new TicketService(new FakeTicketRepository(Array.Empty<Ticket>()));
+        var service = MakeService(new FakeTicketRepository(Array.Empty<Ticket>()));
 
         var result = await service.UpdateAsync(Guid.NewGuid(), new UpdateTicketDto
         {
@@ -227,7 +233,7 @@ public class TicketServiceTests
     {
         var originalTimestamp = DateTime.UtcNow.AddDays(-1);
         var ticket = MakeTicket(status: TicketStatus.New, createdAt: originalTimestamp);
-        var service = new TicketService(new FakeTicketRepository(new[] { ticket }));
+        var service = MakeService(new FakeTicketRepository(new[] { ticket }));
 
         var result = await service.UpdateAsync(ticket.Id, new UpdateTicketDto
         {
@@ -237,5 +243,95 @@ public class TicketServiceTests
 
         Assert.NotNull(result);
         Assert.True(result!.Ticket.UpdatedAt > originalTimestamp);
+    }
+
+    [Fact]
+    public async Task CreateAsync_LogsConfirmationEmailWithTrackingLink()
+    {
+        var emailService = new FakeEmailService();
+        var service = new TicketService(new FakeTicketRepository(Array.Empty<Ticket>()), emailService, "http://localhost:5173");
+
+        var created = await service.CreateAsync(new CreateTicketDto
+        {
+            Name = "Jane Doe",
+            Email = "jane@example.com",
+            Description = "Something is broken and needs fixing.",
+        });
+
+        var call = Assert.Single(emailService.TicketCreatedCalls);
+        Assert.Equal(created.Id, call.Ticket.Id);
+        Assert.Equal($"http://localhost:5173/tickets/{created.Id}", call.TrackingLink);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_StatusChangedOnly_LogsStatusEmailButNotResolutionEmail()
+    {
+        var emailService = new FakeEmailService();
+        var ticket = MakeTicket(status: TicketStatus.New);
+        ticket.Resolution = "Original resolution.";
+        var service = new TicketService(new FakeTicketRepository(new[] { ticket }), emailService, "http://localhost:5173");
+
+        await service.UpdateAsync(ticket.Id, new UpdateTicketDto
+        {
+            Status = TicketStatus.InProgress,
+            Resolution = ticket.Resolution,
+        });
+
+        Assert.Single(emailService.StatusChangedCalls);
+        Assert.Empty(emailService.ResolutionChangedCalls);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_ResolutionChangedOnly_LogsResolutionEmailButNotStatusEmail()
+    {
+        var emailService = new FakeEmailService();
+        var ticket = MakeTicket(status: TicketStatus.New);
+        ticket.Resolution = "Original resolution.";
+        var service = new TicketService(new FakeTicketRepository(new[] { ticket }), emailService, "http://localhost:5173");
+
+        await service.UpdateAsync(ticket.Id, new UpdateTicketDto
+        {
+            Status = ticket.Status,
+            Resolution = "Updated resolution.",
+        });
+
+        Assert.Empty(emailService.StatusChangedCalls);
+        Assert.Single(emailService.ResolutionChangedCalls);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_BothFieldsChanged_LogsBothEmails()
+    {
+        var emailService = new FakeEmailService();
+        var ticket = MakeTicket(status: TicketStatus.New);
+        ticket.Resolution = "Original resolution.";
+        var service = new TicketService(new FakeTicketRepository(new[] { ticket }), emailService, "http://localhost:5173");
+
+        await service.UpdateAsync(ticket.Id, new UpdateTicketDto
+        {
+            Status = TicketStatus.Closed,
+            Resolution = "Updated resolution.",
+        });
+
+        Assert.Single(emailService.StatusChangedCalls);
+        Assert.Single(emailService.ResolutionChangedCalls);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_NothingChanged_LogsNeitherEmail()
+    {
+        var emailService = new FakeEmailService();
+        var ticket = MakeTicket(status: TicketStatus.New);
+        ticket.Resolution = "Original resolution.";
+        var service = new TicketService(new FakeTicketRepository(new[] { ticket }), emailService, "http://localhost:5173");
+
+        await service.UpdateAsync(ticket.Id, new UpdateTicketDto
+        {
+            Status = ticket.Status,
+            Resolution = ticket.Resolution,
+        });
+
+        Assert.Empty(emailService.StatusChangedCalls);
+        Assert.Empty(emailService.ResolutionChangedCalls);
     }
 }

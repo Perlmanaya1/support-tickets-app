@@ -50,7 +50,15 @@ builder.Services.AddSingleton<ITicketRepository>(sp =>
     var datasetPath = Path.GetFullPath(Path.Combine(env.ContentRootPath, relativePath));
     return new JsonTicketRepository(datasetPath);
 });
-builder.Services.AddScoped<ITicketService, TicketService>();
+builder.Services.AddSingleton<IEmailService, ConsoleEmailService>();
+builder.Services.AddScoped<ITicketService>(sp =>
+{
+    var frontendBaseUrl = builder.Configuration["Frontend:BaseUrl"] ?? "http://localhost:5173";
+    return new TicketService(
+        sp.GetRequiredService<ITicketRepository>(),
+        sp.GetRequiredService<IEmailService>(),
+        frontendBaseUrl);
+});
 
 builder.Services.AddSingleton<IUserRepository>(sp =>
 {
