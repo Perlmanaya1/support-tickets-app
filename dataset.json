@@ -15,7 +15,7 @@
     "id": "9a8b4c9e-7122-4d9f-bfb0-1cf5d14e8f73",
     "name": "Jane Smith",
     "email": "jane.smith@example.com",
-    "description": "The washing machine doesn’t drain water at the end of the cycle.",
+    "description": "The washing machine doesn\u2019t drain water at the end of the cycle.",
     "summary": "Washing machine drainage issue.",
     "imageUrl": "uploads/washing_machine.jpg",
     "status": "In Progress",
@@ -54,9 +54,9 @@
     "description": "My internet connection drops every few minutes.",
     "summary": "Unstable internet connection issue.",
     "imageUrl": "uploads/router_issue.jpg",
-    "status": "New",
+    "status": "In Progress",
     "resolution": "",
     "createdAt": "2025-10-29T11:00:00Z",
-    "updatedAt": "2025-10-29T11:00:00Z"
+    "updatedAt": "2026-07-21T21:43:36.8989856Z"
   }
 ]

@@ -1,5 +1,7 @@
 using System.Text;
+using System.Text.Json;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.IdentityModel.Tokens;
 using SupportTickets.Api.Data;
 using SupportTickets.Api.Endpoints;
@@ -83,6 +85,17 @@ var app = builder.Build();
 
 app.UseExceptionHandler(exceptionHandlerApp => exceptionHandlerApp.Run(async context =>
 {
+    var exception = context.Features.Get<IExceptionHandlerFeature>()?.Error;
+
+    if (exception is BadHttpRequestException or JsonException)
+    {
+        var badRequestProblem = Results.Problem(
+            statusCode: StatusCodes.Status400BadRequest,
+            title: "The request body is missing or contains invalid JSON.");
+        await badRequestProblem.ExecuteAsync(context);
+        return;
+    }
+
     var problem = Results.Problem(
         statusCode: StatusCodes.Status500InternalServerError,
         title: "An unexpected error occurred.");

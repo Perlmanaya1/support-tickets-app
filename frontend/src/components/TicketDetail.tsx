@@ -6,7 +6,7 @@ import { useAuth } from '../AuthContext';
 const STATUS_OPTIONS = ['New', 'In Progress', 'Resolved', 'Closed'];
 
 export function TicketDetail() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, logout } = useAuth();
   const { id } = useParams<{ id: string }>();
   const [ticket, setTicket] = useState<Ticket | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -62,9 +62,14 @@ export function TicketDetail() {
       setTicket(updated);
       setSaveSuccess(true);
     } catch (err) {
-      setSaveError(
-        err instanceof ApiError ? err.problem.title ?? 'Failed to save changes.' : 'Failed to save changes.',
-      );
+      if (err instanceof ApiError && err.status === 401) {
+        logout();
+        setSaveError('Your session has expired. Please log in again to save changes.');
+      } else {
+        setSaveError(
+          err instanceof ApiError ? err.problem.title ?? 'Failed to save changes.' : 'Failed to save changes.',
+        );
+      }
     } finally {
       setIsSaving(false);
     }
@@ -103,6 +108,10 @@ export function TicketDetail() {
               <h2 className="text-base font-medium text-slate-700">Summary</h2>
               <p className="mt-1.5 whitespace-pre-wrap text-slate-600">{ticket.summary}</p>
             </div>
+          )}
+
+          {saveError && !isAuthenticated && (
+            <p className="mt-6 text-sm text-red-600">{saveError}</p>
           )}
 
           {isAuthenticated ? (

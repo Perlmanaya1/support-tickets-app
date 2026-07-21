@@ -96,7 +96,7 @@ public class TicketService : ITicketService
 
         var filteredList = filtered.ToList();
         var effectivePage = page < 1 ? 1 : page;
-        var effectivePageSize = pageSize < 1 ? 10 : pageSize;
+        var effectivePageSize = pageSize < 1 ? 10 : Math.Min(pageSize, 100);
 
         var items = filteredList
             .Skip((effectivePage - 1) * effectivePageSize)

@@ -44,10 +44,6 @@ public class GeminiSummaryService : IAiSummaryService
                         },
                     },
                 },
-                generationConfig = new
-                {
-                    thinkingConfig = new { thinkingBudget = 0 },
-                },
             };
 
             using var content = new StringContent(JsonSerializer.Serialize(requestBody), Encoding.UTF8, "application/json");

@@ -23,7 +23,9 @@ public class AuthService : IAuthService
 
     public async Task<RegisterResult> RegisterAsync(RegisterDto dto)
     {
-        var existing = await _repository.GetByUsernameAsync(dto.Username);
+        var username = dto.Username.Trim();
+
+        var existing = await _repository.GetByUsernameAsync(username);
         if (existing is not null)
         {
             return new RegisterResult(RegisterOutcome.UsernameTaken);
@@ -32,7 +34,7 @@ public class AuthService : IAuthService
         var user = new User
         {
             Id = Guid.NewGuid(),
-            Username = dto.Username,
+            Username = username,
             PasswordHash = string.Empty,
             CreatedAt = DateTime.UtcNow,
         };
@@ -44,7 +46,7 @@ public class AuthService : IAuthService
 
     public async Task<LoginResult> LoginAsync(LoginDto dto)
     {
-        var user = await _repository.GetByUsernameAsync(dto.Username);
+        var user = await _repository.GetByUsernameAsync(dto.Username.Trim());
         if (user is null)
         {
             return new LoginResult(LoginOutcome.InvalidCredentials, null);

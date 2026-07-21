@@ -9,5 +9,7 @@ public class UpdateTicketDto
     [AllowedValues(TicketStatus.New, TicketStatus.InProgress, TicketStatus.Resolved, TicketStatus.Closed)]
     public string Status { get; set; } = string.Empty;
 
+    [Required(AllowEmptyStrings = true)]
+    [StringLength(2000)]
     public string Resolution { get; set; } = string.Empty;
 }
