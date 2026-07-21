@@ -8,12 +8,18 @@ public class TicketService : ITicketService
 {
     private readonly ITicketRepository _repository;
     private readonly IEmailService _emailService;
+    private readonly IAiSummaryService _aiSummaryService;
     private readonly string _frontendBaseUrl;
 
-    public TicketService(ITicketRepository repository, IEmailService emailService, string frontendBaseUrl)
+    public TicketService(
+        ITicketRepository repository,
+        IEmailService emailService,
+        IAiSummaryService aiSummaryService,
+        string frontendBaseUrl)
     {
         _repository = repository;
         _emailService = emailService;
+        _aiSummaryService = aiSummaryService;
         _frontendBaseUrl = frontendBaseUrl;
     }
 
@@ -26,7 +32,7 @@ public class TicketService : ITicketService
             Name = dto.Name,
             Email = dto.Email,
             Description = dto.Description,
-            Summary = null,
+            Summary = await _aiSummaryService.GenerateSummaryAsync(dto.Description),
             ImageUrl = null,
             Status = TicketStatus.New,
             Resolution = string.Empty,
