@@ -305,7 +305,7 @@ public class TicketServiceTests
     }
 
     [Fact]
-    public async Task UpdateAsync_StatusChangedOnly_LogsStatusEmailButNotResolutionEmail()
+    public async Task UpdateAsync_StatusChangedOnly_SendsOneUpdateEmailFlaggedStatusOnly()
     {
         var emailService = new FakeEmailService();
         var ticket = MakeTicket(status: TicketStatus.New);
@@ -318,12 +318,13 @@ public class TicketServiceTests
             Resolution = ticket.Resolution,
         });
 
-        Assert.Single(emailService.StatusChangedCalls);
-        Assert.Empty(emailService.ResolutionChangedCalls);
+        var call = Assert.Single(emailService.TicketUpdatedCalls);
+        Assert.True(call.StatusChanged);
+        Assert.False(call.ResolutionChanged);
     }
 
     [Fact]
-    public async Task UpdateAsync_ResolutionChangedOnly_LogsResolutionEmailButNotStatusEmail()
+    public async Task UpdateAsync_ResolutionChangedOnly_SendsOneUpdateEmailFlaggedResolutionOnly()
     {
         var emailService = new FakeEmailService();
         var ticket = MakeTicket(status: TicketStatus.New);
@@ -336,12 +337,13 @@ public class TicketServiceTests
             Resolution = "Updated resolution.",
         });
 
-        Assert.Empty(emailService.StatusChangedCalls);
-        Assert.Single(emailService.ResolutionChangedCalls);
+        var call = Assert.Single(emailService.TicketUpdatedCalls);
+        Assert.False(call.StatusChanged);
+        Assert.True(call.ResolutionChanged);
     }
 
     [Fact]
-    public async Task UpdateAsync_BothFieldsChanged_LogsBothEmails()
+    public async Task UpdateAsync_BothFieldsChanged_SendsExactlyOneUpdateEmail()
     {
         var emailService = new FakeEmailService();
         var ticket = MakeTicket(status: TicketStatus.New);
@@ -354,12 +356,13 @@ public class TicketServiceTests
             Resolution = "Updated resolution.",
         });
 
-        Assert.Single(emailService.StatusChangedCalls);
-        Assert.Single(emailService.ResolutionChangedCalls);
+        var call = Assert.Single(emailService.TicketUpdatedCalls);
+        Assert.True(call.StatusChanged);
+        Assert.True(call.ResolutionChanged);
     }
 
     [Fact]
-    public async Task UpdateAsync_NothingChanged_LogsNeitherEmail()
+    public async Task UpdateAsync_NothingChanged_SendsNoEmail()
     {
         var emailService = new FakeEmailService();
         var ticket = MakeTicket(status: TicketStatus.New);
@@ -372,7 +375,6 @@ public class TicketServiceTests
             Resolution = ticket.Resolution,
         });
 
-        Assert.Empty(emailService.StatusChangedCalls);
-        Assert.Empty(emailService.ResolutionChangedCalls);
+        Assert.Empty(emailService.TicketUpdatedCalls);
     }
 }

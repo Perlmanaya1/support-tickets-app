@@ -6,7 +6,5 @@ public interface IEmailService
 {
     Task SendTicketCreatedEmailAsync(Ticket ticket, string trackingLink);
 
-    Task SendStatusChangedEmailAsync(Ticket ticket);
-
-    Task SendResolutionChangedEmailAsync(Ticket ticket);
+    Task SendTicketUpdatedEmailAsync(Ticket ticket, bool statusChanged, bool resolutionChanged);
 }

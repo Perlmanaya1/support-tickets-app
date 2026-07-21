@@ -26,20 +26,24 @@ public class SmtpEmailService : IEmailService
             $"Thanks {ticket.Name}, we've received your ticket. Track its status here: {trackingLink}");
     }
 
-    public Task SendStatusChangedEmailAsync(Ticket ticket)
+    public Task SendTicketUpdatedEmailAsync(Ticket ticket, bool statusChanged, bool resolutionChanged)
     {
-        return SendAsync(
-            ticket.Email,
-            "Your support ticket status has changed",
-            $"Hi {ticket.Name}, your ticket status is now '{ticket.Status}'.");
-    }
+        var lines = new List<string> { $"Hi {ticket.Name}, your support ticket has been updated." };
 
-    public Task SendResolutionChangedEmailAsync(Ticket ticket)
-    {
+        if (statusChanged)
+        {
+            lines.Add($"Status: '{ticket.Status}'.");
+        }
+
+        if (resolutionChanged)
+        {
+            lines.Add($"Latest update: {ticket.Resolution}");
+        }
+
         return SendAsync(
             ticket.Email,
             "There's an update on your support ticket",
-            $"Hi {ticket.Name}, here's the latest update: {ticket.Resolution}");
+            string.Join(" ", lines));
     }
 
     private async Task SendAsync(string toAddress, string subject, string body)

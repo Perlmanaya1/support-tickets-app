@@ -6,8 +6,7 @@ namespace SupportTickets.Api.Tests.Services;
 public class FakeEmailService : IEmailService
 {
     public List<(Ticket Ticket, string TrackingLink)> TicketCreatedCalls { get; } = new();
-    public List<Ticket> StatusChangedCalls { get; } = new();
-    public List<Ticket> ResolutionChangedCalls { get; } = new();
+    public List<(Ticket Ticket, bool StatusChanged, bool ResolutionChanged)> TicketUpdatedCalls { get; } = new();
 
     public Task SendTicketCreatedEmailAsync(Ticket ticket, string trackingLink)
     {
@@ -15,15 +14,9 @@ public class FakeEmailService : IEmailService
         return Task.CompletedTask;
     }
 
-    public Task SendStatusChangedEmailAsync(Ticket ticket)
+    public Task SendTicketUpdatedEmailAsync(Ticket ticket, bool statusChanged, bool resolutionChanged)
     {
-        StatusChangedCalls.Add(ticket);
-        return Task.CompletedTask;
-    }
-
-    public Task SendResolutionChangedEmailAsync(Ticket ticket)
-    {
-        ResolutionChangedCalls.Add(ticket);
+        TicketUpdatedCalls.Add((ticket, statusChanged, resolutionChanged));
         return Task.CompletedTask;
     }
 }

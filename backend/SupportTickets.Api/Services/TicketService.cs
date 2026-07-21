@@ -68,14 +68,9 @@ public class TicketService : ITicketService
 
         var updated = await _repository.UpdateAsync(ticket);
 
-        if (statusChanged)
+        if (statusChanged || resolutionChanged)
         {
-            await _emailService.SendStatusChangedEmailAsync(updated);
-        }
-
-        if (resolutionChanged)
-        {
-            await _emailService.SendResolutionChangedEmailAsync(updated);
+            await _emailService.SendTicketUpdatedEmailAsync(updated, statusChanged, resolutionChanged);
         }
 
         return new TicketUpdateResult(updated, statusChanged, resolutionChanged);

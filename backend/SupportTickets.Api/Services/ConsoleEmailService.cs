@@ -19,19 +19,23 @@ public class ConsoleEmailService : IEmailService
         return Task.CompletedTask;
     }
 
-    public Task SendStatusChangedEmailAsync(Ticket ticket)
+    public Task SendTicketUpdatedEmailAsync(Ticket ticket, bool statusChanged, bool resolutionChanged)
     {
-        _logger.LogInformation(
-            "[Email] To: {Email} | Subject: Your support ticket status has changed | Body: Hi {Name}, your ticket status is now '{Status}'.",
-            ticket.Email, ticket.Name, ticket.Status);
-        return Task.CompletedTask;
-    }
+        var lines = new List<string> { $"Hi {ticket.Name}, your support ticket has been updated." };
 
-    public Task SendResolutionChangedEmailAsync(Ticket ticket)
-    {
+        if (statusChanged)
+        {
+            lines.Add($"Status: '{ticket.Status}'.");
+        }
+
+        if (resolutionChanged)
+        {
+            lines.Add($"Latest update: {ticket.Resolution}");
+        }
+
         _logger.LogInformation(
-            "[Email] To: {Email} | Subject: There's an update on your support ticket | Body: Hi {Name}, here's the latest update: {Resolution}",
-            ticket.Email, ticket.Name, ticket.Resolution);
+            "[Email] To: {Email} | Subject: There's an update on your support ticket | Body: {Body}",
+            ticket.Email, string.Join(" ", lines));
         return Task.CompletedTask;
     }
 }
